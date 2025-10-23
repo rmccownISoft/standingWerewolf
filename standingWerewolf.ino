@@ -87,40 +87,50 @@ void retractOn(const Actuator &ax)
 void actuatorOff(const Actuator &ax) { allOff(ax); }
 
 // ---- Extend ALL three together with independent stop times (blocking) ----
-// ---- Extend ALL three together with independent stop times (blocking) ----
 void extendAllFor(uint32_t torsoMs, uint32_t neckMs, uint32_t shoulderMs)
 {
-  extendOn(torso);
-  extendOn(neck);
-  extendOn(shoulder);
+  // Turn off all actuators first
+  allOff(torso);
+  allOff(neck);
+  allOff(shoulder);
 
-  const uint32_t t0 = millis();
+  // Single deadtime delay before starting
+  delay(DEADTIME_MS);
+
+  // Turn on each actuator and record its individual start time
+  setActuator(torso, true, false);
+  const uint32_t torsoStartTime = millis();
+
+  setActuator(neck, true, false);
+  const uint32_t neckStartTime = millis();
+
+  setActuator(shoulder, true, false);
+  const uint32_t shoulderStartTime = millis();
+
   bool torsoOn = true, neckOn = true, shoulderOn = true;
   bool soundPlayed = false;
 
   while (torsoOn || neckOn || shoulderOn)
   {
-    uint32_t elapsed = millis() - t0;
-
-    if (torsoOn && elapsed >= torsoMs)
-    {
-      actuatorOff(torso);
-      torsoOn = false;
-    }
-    if (neckOn && elapsed >= neckMs)
-    {
-      actuatorOff(neck);
-      neckOn = false;
-    }
-
-    // Play sound after neck AND torso finish (shoulder can keep going)
-    if (!soundPlayed && !torsoOn && !neckOn)
+    // Play sound after SOUND_DELAY_MS from first actuator start
+    if (!soundPlayed && (millis() - torsoStartTime >= SOUND_DELAY_MS))
     {
       player.playSpecified(1);
       soundPlayed = true;
     }
 
-    if (shoulderOn && elapsed >= shoulderMs)
+    // Check each actuator against its own start time
+    if (torsoOn && (millis() - torsoStartTime >= torsoMs))
+    {
+      actuatorOff(torso);
+      torsoOn = false;
+    }
+    if (neckOn && (millis() - neckStartTime >= neckMs))
+    {
+      actuatorOff(neck);
+      neckOn = false;
+    }
+    if (shoulderOn && (millis() - shoulderStartTime >= shoulderMs))
     {
       actuatorOff(shoulder);
       shoulderOn = false;
@@ -133,28 +143,40 @@ void extendAllFor(uint32_t torsoMs, uint32_t neckMs, uint32_t shoulderMs)
 // ---- Retract ALL three together with independent stop times (blocking) ----
 void retractAllFor(uint32_t torsoMs, uint32_t neckMs, uint32_t shoulderMs)
 {
-  retractOn(torso);
-  retractOn(neck);
-  retractOn(shoulder);
+  // Turn off all actuators first
+  allOff(torso);
+  allOff(neck);
+  allOff(shoulder);
 
-  const uint32_t t0 = millis();
+  // Single deadtime delay before starting
+  delay(DEADTIME_MS);
+
+  // Turn on each actuator and record its individual start time
+  setActuator(torso, false, true);
+  const uint32_t torsoStartTime = millis();
+
+  setActuator(neck, false, true);
+  const uint32_t neckStartTime = millis();
+
+  setActuator(shoulder, false, true);
+  const uint32_t shoulderStartTime = millis();
+
   bool torsoOn = true, neckOn = true, shoulderOn = true;
 
   while (torsoOn || neckOn || shoulderOn)
   {
-    uint32_t elapsed = millis() - t0;
-
-    if (torsoOn && elapsed >= torsoMs)
+    // Check each actuator against its own start time
+    if (torsoOn && (millis() - torsoStartTime >= torsoMs))
     {
       actuatorOff(torso);
       torsoOn = false;
     }
-    if (neckOn && elapsed >= neckMs)
+    if (neckOn && (millis() - neckStartTime >= neckMs))
     {
       actuatorOff(neck);
       neckOn = false;
     }
-    if (shoulderOn && elapsed >= shoulderMs)
+    if (shoulderOn && (millis() - shoulderStartTime >= shoulderMs))
     {
       actuatorOff(shoulder);
       shoulderOn = false;
